@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الإدارة - سجل الرحلات</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-container {
+            width: 95%;
+            max-width: 1100px;
+            margin: 20px auto;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .table-wrapper { padding: 20px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { background-color: #2e7d32; color: white; padding: 12px; font-size: 0.9rem; }
+        td { padding: 12px; border-bottom: 1px solid #eee; text-align: center; font-size: 0.85rem; }
+        
+        .btn-edit { background: #f39c12; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; margin-left: 5px; }
+        .btn-delete { background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+        
+        .img-thumbnail { width: 50px; height: 40px; object-fit: cover; border-radius: 5px; cursor: pointer; }
+        .status-badge { padding: 4px 8px; border-radius: 12px; background: #e8f5e9; color: #2e7d32; font-weight: bold; }
+        .nav-bar { display: flex; justify-content: space-around; background: #f8f9fa; padding: 10px; border-bottom: 1px solid #eee; }
+        .nav-bar a { text-decoration: none; color: #2e7d32; font-weight: bold; }
+
+        /* تنسيق اسمك في الأسفل */
+        .developer-signature {
+            text-align: center;
+            padding: 20px 0;
+            font-size: 0.85rem;
+            color: #2e7d32;
+            font-weight: bold;
+            opacity: 0.8;
+            border-top: 1px solid #eee;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="admin-container">
+        <div class="logo-header">
+            <img src="parc-logo.png" alt="PARC Logo"> 
+        </div>
+
+        <nav class="nav-bar">
+            <a href="index.html">➕ إضافة رحلة</a>
+            <a href="reports.html">📊 التقارير</a>
+            <a href="drivers.html">👥 السائقين</a>
+        </nav>
+
+        <header style="padding: 20px; text-align: center;">
+            <h1>سجل تحركات السائقين</h1>
+        </header>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>السائق</th>
+                        <th>التاريخ</th>
+                        <th>المسار</th>
+                        <th>المسافة</th>
+                        <th>الاستهلاك</th>
+                        <th>الوقود</th>
+                        <th>الصورة</th>
+                        <th>الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="developer-signature">
+            israa_mohammed_zoqmat &copy; 2026
+        </div>
+
+    </div> <script>
+        function loadTrips() {
+            const tableBody = document.getElementById('adminTableBody');
+            const trips = JSON.parse(localStorage.getItem('trips')) || [];
+
+            if (trips.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="8">لا توجد رحلات مسجلة.</td></tr>';
+                return;
+            }
+
+            let html = "";
+            [...trips].reverse().forEach((trip, index) => {
+                const originalIndex = trips.length - 1 - index;
+                html += `
+                    <tr>
+                        <td><span class="status-badge">${trip.driver}</span></td>
+                        <td>${trip.date}</td>
+                        <td>${trip.route}</td>
+                        <td>${trip.distance} كم</td>
+                        <td>${trip.fuelCons} لتر</td>
+                        <td>${trip.fuelRec} لتر</td>
+                        <td>
+                            ${trip.photo ? `<img src="${trip.photo}" class="img-thumbnail" onclick="showFullImage('${trip.photo}')">` : 'لا يوجد'}
+                        </td>
+                        <td>
+                            <button class="btn-edit" onclick="editTrip(${originalIndex})">تعديل</button>
+                            <button class="btn-delete" onclick="deleteTrip(${originalIndex})">حذف</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            tableBody.innerHTML = html;
+        }
+
+        function deleteTrip(index) {
+            if (confirm("هل أنت متأكد من حذف هذه الرحلة نهائياً؟")) {
+                let trips = JSON.parse(localStorage.getItem('trips')) || [];
+                trips.splice(index, 1);
+                localStorage.setItem('trips', JSON.stringify(trips));
+                loadTrips();
+            }
+        }
+
+        function editTrip(index) {
+            let trips = JSON.parse(localStorage.getItem('trips')) || [];
+            const trip = trips[index];
+            const newRoute = prompt("تعديل المسار:", trip.route);
+            const newDistance = prompt("تعديل المسافة (كم):", trip.distance);
+            const newFuel = prompt("تعديل الوقود المستلم (لتر):", trip.fuelRec);
+
+            if (newRoute !== null && newDistance !== null && newFuel !== null) {
+                trips[index].route = newRoute;
+                trips[index].distance = newDistance;
+                trips[index].fuelRec = newFuel;
+                trips[index].fuelCons = (parseFloat(newDistance) / 8.5).toFixed(1);
+                localStorage.setItem('trips', JSON.stringify(trips));
+                loadTrips();
+                alert("تم تحديث البيانات بنجاح");
+            }
+        }
+
+        function showFullImage(src) {
+            const newTab = window.open();
+            newTab.document.write(`<body style="margin:0;background:#000;display:flex;justify-content:center;align-items:center;"><img src="${src}" style="max-width:100%;max-height:100vh;"></body>`);
+        }
+
+        window.onload = loadTrips;
+    </script>
+</body>
+</html>
